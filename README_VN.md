@@ -48,8 +48,46 @@ Mã nguồn này thường được áp dụng trong các lĩnh vực:
 3.  **Phát triển và Thử nghiệm nhanh:**
     *   Thử nghiệm các hàm API của iOS/macOS bằng Python ngay lập tức mà không cần viết, biên dịch và cài đặt ứng dụng qua Xcode.
 
-4.  **Điều tra số (Digital Forensics):**
+4.  **Điều gia số (Digital Forensics):**
     *   Truy xuất các thông tin chi tiết về phần cứng, lịch sử kết nối mạng, và các báo cáo lỗi (crash reports) từ thiết bị.
 
+---
+
+## 4. Cách triển khai và kết nối (Không dùng USB)
+Mặc dù việc sử dụng USB thông qua `usbmuxd` (tunneling) là cách phổ biến và ổn định nhất, bạn hoàn toàn có thể kết nối **không dây** thông qua mạng WiFi:
+
+### Yêu cầu:
+1.  **Cùng mạng nội bộ:** Máy tính chạy Client và iPhone chạy Server phải kết nối cùng một mạng WiFi.
+2.  **Địa chỉ IP:** Bạn cần biết địa chỉ IP của iPhone (vào Cài đặt > WiFi > Nhấn vào chữ (i) bên cạnh mạng đang kết nối).
+3.  **Quyền truy cập mạng:** iPhone phải được Jailbreak để chạy `rpcserver`.
+
+### Cách thực hiện:
+1.  **Chạy Server trên iPhone:**
+    Mở Terminal trên iPhone (qua SSH hoặc ứng dụng terminal như NewTerm) và chạy:
+    ```bash
+    ./rpcserver -p 5910 -o stdout
+    ```
+2.  **Kết nối từ Client (Python):**
+    Thay vì kết nối tới `127.0.0.1`, bạn hãy nhập địa chỉ IP thực của iPhone:
+    ```python
+    from rpcclient.client_manager import ClientManager
+    mgr = ClientManager()
+    p = mgr.create(hostname="192.168.1.x", port=5910) # Thay x bằng IP của bạn
+    ```
+    Hoặc qua command line:
+    ```bash
+    python3 -m rpcclient 192.168.1.x
+    ```
+
+### Ưu điểm của kết nối không dây:
+*   Không cần cáp vật lý.
+*   Tiện lợi khi thiết bị ở xa hoặc đặt trong các hộp thử nghiệm kín.
+
+### Nhược điểm và lưu ý:
+*   **Độ trễ:** Kết nối WiFi có thể chậm hơn và kém ổn định hơn so với cáp USB.
+*   **Tường lửa (Firewall):** Hãy đảm bảo mạng WiFi của bạn không chặn các cổng nội bộ (như 5910).
+*   **Bảo mật:** Bất kỳ ai trong cùng mạng WiFi đều có thể kết nối tới Server nếu họ biết IP và Port, vì Server mặc định không có lớp xác thực mật khẩu.
+
+---
 ## Lưu ý quan trọng
-Để sử dụng toàn bộ sức mạnh của công cụ này trên iOS, thiết bị mục tiêu thường cần được **Jailbreak**. Ngoài ra, bạn cần thiết lập một đường truyền TCP tunnel (thông qua USB bằng các công cụ như `usbmuxd` hoặc `pymobiledevice3`) để kết nối Client với Server.
+Để sử dụng toàn bộ sức mạnh của công cụ này trên iOS, thiết bị mục tiêu thường cần được **Jailbreak**.
